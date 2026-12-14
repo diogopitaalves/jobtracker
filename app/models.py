@@ -1,6 +1,7 @@
 from datetime import date
 from enum import StrEnum
 
+from pydantic import field_validator
 from sqlmodel import Field, SQLModel
 
 
@@ -52,3 +53,15 @@ class ApplicationUpdate(SQLModel):
     status: ApplicationStatus | None = None
     cv_used: str | None = Field(default=None, max_length=200)
     notes: str | None = None
+
+    @field_validator("company", "role", "applied_on", "status")
+    @classmethod
+    def reject_explicit_null(cls, value):
+        """Allow these fields to be omitted, but not set to null.
+
+        Validators only run on values the client actually sent, so a None
+        here means the client explicitly sent null for a required column.
+        """
+        if value is None:
+            raise ValueError("cannot be null")
+        return value

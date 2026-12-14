@@ -1,0 +1,26 @@
+# Secrets: never commit real environment files
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Tooling caches
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# Local databases
+*.db
+*.sqlite3
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/

@@ -7,7 +7,7 @@
 Track your job applications and analyze job ads with an LLM, from a REST API or by chatting with Claude.
 
 - **REST API** to create, list, update and delete job applications (company, role, location, date, status, CV used, notes).
-- **AI job ad analysis**: paste a job ad and get structured JSON back (company, role, required and nice-to-have skills, years of experience) plus a comparison with your profile: what you have and what you are missing.
+- **AI job ad analysis**: paste a job ad and get structured JSON back (company, role, required and nice-to-have skills, years of experience) plus a comparison with your profile: what you have, what you are missing, and a fit verdict (`good_fit`, `partial_fit`, `not_a_fit`) with a reason. Every analysis is saved, so you keep a record of the jobs you looked at, including the ones you skipped.
 - **MCP server** that exposes the API as tools, so Claude can add, list, update and analyze applications in a normal conversation.
 
 ![Demo: Claude analyzes a job ad, adds the application and updates its status through the MCP server](docs/demo.gif)
@@ -87,7 +87,7 @@ Add this to `~/Library/Application Support/Claude/claude_desktop_config.json`, u
 }
 ```
 
-Available tools: `add_application`, `list_applications`, `update_status`, `update_application`, `delete_application` (marked destructive) and `analyze_job`.
+Available tools: `add_application`, `list_applications`, `update_status`, `update_application`, `delete_application` (marked destructive), `analyze_job`, `list_analyses` and `update_fit`.
 
 ## API
 
@@ -99,9 +99,12 @@ Available tools: `add_application`, `list_applications`, `update_status`, `updat
 | `GET` | `/applications/{id}` | Get one application (404 if missing) |
 | `PATCH` | `/applications/{id}` | Update only the fields sent |
 | `DELETE` | `/applications/{id}` | Delete an application (204) |
-| `POST` | `/analyze` | Analyze a job ad against your profile (502 if the LLM fails) |
+| `POST` | `/analyze` | Analyze a job ad against your profile and save the result (201; 502 if the LLM fails) |
+| `GET` | `/analyses?fit=` | List saved analyses, optionally by fit verdict |
+| `PATCH` | `/analyses/{id}` | Override the fit verdict (404 if missing) |
 
 Status values: `applied`, `interviewing`, `offer`, `rejected`, `withdrawn`.
+Fit values: `good_fit`, `partial_fit`, `not_a_fit`.
 
 ## Testing
 
@@ -121,6 +124,7 @@ The suite runs on every push with GitHub Actions. It needs no API key and costs 
 - **`PATCH` with `exclude_unset=True`**: only the fields sent are changed. A validator rejects explicit `null` on required fields with 422 instead of a 500 from the database (found with a failing test first).
 - **Structured outputs** with a Pydantic model as the contract with the LLM; field descriptions double as instructions. Nullable fields have no default, so the model must answer every field.
 - **502 Bad Gateway** when the LLM fails, to separate "our server is fine, the upstream service failed" from server bugs.
+- **Analyses are separate from applications**: analyzing a job is not applying to it. The LLM suggests a fit verdict, but the user has the final say and can override it. Skill lists are stored in JSON columns, since SQLite has no list type.
 - **Prompt injection**: the job ad is wrapped in tags and treated as untrusted data in the system prompt.
 - **Cost**: Claude Haiku 5.5 by default (configurable with `LLM_MODEL`); inputs are validated before any LLM call.
 
@@ -129,7 +133,7 @@ The suite runs on every push with GitHub Actions. It needs no API key and costs 
 ```
 app/
   main.py         FastAPI app and endpoints
-  models.py       SQLModel table and request/response schemas
+  models.py       SQLModel tables and request/response schemas
   database.py     engine and session dependency
   analysis.py     LLM job ad analysis (structured outputs)
   mcp_server.py   MCP server (tools call the REST API)
@@ -150,8 +154,9 @@ I built JobTracker with Claude Code as a pair programmer and teacher. My goal wa
 
 ## Roadmap
 
+- [x] Save analyses with a fit verdict
 - [ ] Docker and PostgreSQL
-- [ ] Store each analysis with its application
+- [ ] Link an analysis to the application created from it
 - [ ] Simple web UI
 
 ## License

@@ -40,8 +40,9 @@ app = FastAPI(
 
 # Any endpoint that declares a parameter of this type gets a fresh session.
 SessionDep = Annotated[Session, Depends(get_session)]
-# Same idea for the LLM client, so tests can swap in a fake one.
+# Same idea for the LLM client and the profile, so tests can swap in fakes.
 LLMClientDep = Annotated[anthropic.Anthropic, Depends(get_llm_client)]
+ProfileDep = Annotated[str, Depends(load_profile)]
 
 
 @app.get("/health")
@@ -106,9 +107,9 @@ def delete_application(application_id: int, session: SessionDep) -> None:
 
 
 @app.post("/analyze", response_model=JobAnalysis)
-def analyze_job(request: JobAnalysisRequest, client: LLMClientDep):
+def analyze_job(request: JobAnalysisRequest, client: LLMClientDep, profile: ProfileDep):
     """Analyze a job ad with the LLM and compare it with the candidate profile."""
     try:
-        return analyze_job_ad(client, request.job_ad, load_profile())
+        return analyze_job_ad(client, request.job_ad, profile)
     except (AnalysisError, anthropic.APIError) as error:
         raise HTTPException(status_code=502, detail=f"LLM analysis failed: {error}") from error

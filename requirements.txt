@@ -2,3 +2,5 @@ fastapi[standard]
 sqlmodel
 python-dotenv
 anthropic
+httpx
+mcp

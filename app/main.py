@@ -2,9 +2,18 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
+import anthropic
 from fastapi import Depends, FastAPI, HTTPException
 from sqlmodel import Session, select
 
+from app.analysis import (
+    AnalysisError,
+    JobAnalysis,
+    JobAnalysisRequest,
+    analyze_job_ad,
+    get_llm_client,
+    load_profile,
+)
 from app.database import create_db_and_tables, get_session
 from app.models import (
     Application,
@@ -31,6 +40,8 @@ app = FastAPI(
 
 # Any endpoint that declares a parameter of this type gets a fresh session.
 SessionDep = Annotated[Session, Depends(get_session)]
+# Same idea for the LLM client, so tests can swap in a fake one.
+LLMClientDep = Annotated[anthropic.Anthropic, Depends(get_llm_client)]
 
 
 @app.get("/health")
@@ -92,3 +103,12 @@ def delete_application(application_id: int, session: SessionDep) -> None:
     application = get_application_or_404(session, application_id)
     session.delete(application)
     session.commit()
+
+
+@app.post("/analyze", response_model=JobAnalysis)
+def analyze_job(request: JobAnalysisRequest, client: LLMClientDep):
+    """Analyze a job ad with the LLM and compare it with the candidate profile."""
+    try:
+        return analyze_job_ad(client, request.job_ad, load_profile())
+    except (AnalysisError, anthropic.APIError) as error:
+        raise HTTPException(status_code=502, detail=f"LLM analysis failed: {error}") from error

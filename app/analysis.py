@@ -2,7 +2,7 @@ from datetime import date
 from pathlib import Path
 
 import anthropic
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.config import LLM_MODEL, PROFILE_PATH
 from app.models import JobFit
@@ -74,9 +74,21 @@ class AnalysisPublic(JobAnalysis):
 
 
 class AnalysisUpdate(BaseModel):
-    """The user can override the LLM's fit verdict."""
+    """Fields the user can correct in a saved analysis. Every field is optional."""
 
-    fit: JobFit
+    company: str | None = Field(default=None, max_length=200)
+    role: str | None = Field(default=None, min_length=1, max_length=200)
+    location: str | None = Field(default=None, max_length=200)
+    fit: JobFit | None = None
+    fit_reason: str | None = None
+
+    @field_validator("role", "fit", "fit_reason")
+    @classmethod
+    def reject_explicit_null(cls, value):
+        """These columns are required: they can be omitted, but not set to null."""
+        if value is None:
+            raise ValueError("cannot be null")
+        return value
 
 
 class AnalysisError(Exception):

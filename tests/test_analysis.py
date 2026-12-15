@@ -141,3 +141,37 @@ def test_update_analysis_rejects_unknown_fit(client: TestClient, fake_llm: FakeL
     response = client.patch(f"/analyses/{created['id']}", json={"fit": "maybe"})
 
     assert response.status_code == 422
+
+
+def test_update_analysis_changes_only_given_fields(client: TestClient, fake_llm: FakeLLMClient):
+    created = client.post("/analyze", json={"job_ad": FAKE_JOB_AD}).json()
+
+    response = client.patch(f"/analyses/{created['id']}", json={"role": "Python Developer"})
+
+    assert response.status_code == 200
+    assert response.json()["role"] == "Python Developer"
+    assert response.json()["company"] == "Acme Corp"
+    assert response.json()["fit"] == "partial_fit"
+
+
+def test_update_analysis_rejects_null_fit(client: TestClient, fake_llm: FakeLLMClient):
+    created = client.post("/analyze", json={"job_ad": FAKE_JOB_AD}).json()
+
+    response = client.patch(f"/analyses/{created['id']}", json={"fit": None})
+
+    assert response.status_code == 422
+
+
+def test_delete_analysis(client: TestClient, fake_llm: FakeLLMClient):
+    created = client.post("/analyze", json={"job_ad": FAKE_JOB_AD}).json()
+
+    response = client.delete(f"/analyses/{created['id']}")
+
+    assert response.status_code == 204
+    assert client.get("/analyses").json() == []
+
+
+def test_delete_missing_analysis_returns_404(client: TestClient):
+    response = client.delete("/analyses/999")
+
+    assert response.status_code == 404

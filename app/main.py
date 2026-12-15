@@ -135,14 +135,28 @@ def list_analyses(session: SessionDep, fit: JobFit | None = None):
     return session.exec(statement).all()
 
 
-@app.patch("/analyses/{analysis_id}", response_model=AnalysisPublic)
-def update_analysis(analysis_id: int, changes: AnalysisUpdate, session: SessionDep):
-    """Override the fit verdict of a saved analysis."""
+def get_analysis_or_404(session: Session, analysis_id: int) -> Analysis:
+    """Fetch an analysis by id or stop the request with a 404 error."""
     analysis = session.get(Analysis, analysis_id)
     if analysis is None:
         raise HTTPException(status_code=404, detail="Analysis not found")
-    analysis.fit = changes.fit
+    return analysis
+
+
+@app.patch("/analyses/{analysis_id}", response_model=AnalysisPublic)
+def update_analysis(analysis_id: int, changes: AnalysisUpdate, session: SessionDep):
+    """Correct a saved analysis (e.g. override the fit verdict). Only sent fields change."""
+    analysis = get_analysis_or_404(session, analysis_id)
+    analysis.sqlmodel_update(changes.model_dump(exclude_unset=True))
     session.add(analysis)
     session.commit()
     session.refresh(analysis)
     return analysis
+
+
+@app.delete("/analyses/{analysis_id}", status_code=204)
+def delete_analysis(analysis_id: int, session: SessionDep) -> None:
+    """Delete a saved analysis."""
+    analysis = get_analysis_or_404(session, analysis_id)
+    session.delete(analysis)
+    session.commit()

@@ -46,7 +46,12 @@ class JobAnalysis(BaseModel):
         description="Minimum years of experience required, or null if not stated."
     )
     matching_skills: list[str] = Field(
-        description="Requirements (mandatory or valued) that the candidate profile meets."
+        description=(
+            "Requirements (mandatory or valued) that the candidate profile meets. "
+            "Only include a requirement if the profile explicitly mentions it: a similar "
+            "technology does not count (e.g. MySQL does not mean PostgreSQL). "
+            "Put close-but-not-exact experience in the summary instead."
+        )
     )
     missing_skills: list[str] = Field(
         description="Mandatory requirements that the candidate profile does not meet."

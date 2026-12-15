@@ -15,6 +15,14 @@ class ApplicationStatus(StrEnum):
     WITHDRAWN = "withdrawn"
 
 
+class JobFit(StrEnum):
+    """How well a job ad matches the candidate profile."""
+
+    GOOD_FIT = "good_fit"
+    PARTIAL_FIT = "partial_fit"
+    NOT_A_FIT = "not_a_fit"
+
+
 class ApplicationBase(SQLModel):
     """Fields shared by every application model."""
 

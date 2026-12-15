@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.analysis import JobAnalysis, get_llm_client, load_profile
 from app.main import app
+from app.models import JobFit
 
 FAKE_PROFILE = "Skills: Python, SQL, Git"
 
@@ -23,6 +24,8 @@ FAKE_ANALYSIS = JobAnalysis(
     years_of_experience=None,
     matching_skills=["Python", "SQL"],
     missing_skills=["FastAPI"],
+    fit=JobFit.PARTIAL_FIT,
+    fit_reason="Meets Python and SQL but lacks FastAPI.",
     summary="Good fit: the candidate meets most mandatory requirements.",
 )
 
@@ -64,6 +67,7 @@ def test_analyze_returns_structured_analysis(fake_llm: FakeLLMClient):
     data = response.json()
     assert data["company"] == "Acme Corp"
     assert data["missing_skills"] == ["FastAPI"]
+    assert data["fit"] == "partial_fit"
 
 
 def test_analyze_sends_job_ad_profile_and_schema(fake_llm: FakeLLMClient):

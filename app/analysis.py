@@ -4,6 +4,7 @@ import anthropic
 from pydantic import BaseModel, Field
 
 from app.config import LLM_MODEL, PROFILE_PATH
+from app.models import JobFit
 
 SYSTEM_PROMPT = """You analyze job ads for a job seeker.
 Extract the requested fields from the job ad, then compare its requirements
@@ -49,6 +50,14 @@ class JobAnalysis(BaseModel):
     missing_skills: list[str] = Field(
         description="Mandatory requirements that the candidate profile does not meet."
     )
+    fit: JobFit = Field(
+        description=(
+            "good_fit: the profile meets all or nearly all mandatory requirements. "
+            "partial_fit: some gaps, but they could be closed or are not critical. "
+            "not_a_fit: misses core mandatory requirements (e.g. years of experience, main technology)."
+        )
+    )
+    fit_reason: str = Field(description="One sentence explaining the fit verdict.")
     summary: str = Field(
         description="Two or three sentences on how well the candidate fits this job."
     )

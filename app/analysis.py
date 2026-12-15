@@ -81,8 +81,16 @@ class AnalysisUpdate(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     fit: JobFit | None = None
     fit_reason: str | None = None
+    # A list sent here replaces the whole saved list.
+    required_skills: list[str] | None = None
+    nice_to_have_skills: list[str] | None = None
+    matching_skills: list[str] | None = None
+    missing_skills: list[str] | None = None
 
-    @field_validator("role", "fit", "fit_reason")
+    @field_validator(
+        "role", "fit", "fit_reason",
+        "required_skills", "nice_to_have_skills", "matching_skills", "missing_skills",
+    )
     @classmethod
     def reject_explicit_null(cls, value):
         """These columns are required: they can be omitted, but not set to null."""

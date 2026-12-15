@@ -157,12 +157,21 @@ def update_analysis(
     role: str | None = None,
     location: str | None = None,
     fit_reason: str | None = None,
+    required_skills: list[str] | None = None,
+    nice_to_have_skills: list[str] | None = None,
+    matching_skills: list[str] | None = None,
+    missing_skills: list[str] | None = None,
 ) -> AnalysisPublic:
     """Correct details of a saved analysis. Only the fields given are changed.
 
-    To change the fit verdict, use update_fit instead.
+    A skill list given here replaces the whole saved list, so send the full
+    corrected list (e.g. to move a skill from matching_skills to
+    missing_skills, send both lists). To change the fit verdict, use
+    update_fit instead.
     """
-    changes = {"company": company, "role": role, "location": location, "fit_reason": fit_reason}
+    changes = {"company": company, "role": role, "location": location, "fit_reason": fit_reason,
+               "required_skills": required_skills, "nice_to_have_skills": nice_to_have_skills,
+               "matching_skills": matching_skills, "missing_skills": missing_skills}
     payload = {field: value for field, value in changes.items() if value is not None}
     if not payload:
         raise ValueError("Give at least one field to change.")

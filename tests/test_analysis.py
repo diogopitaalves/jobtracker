@@ -175,3 +175,23 @@ def test_delete_missing_analysis_returns_404(client: TestClient):
     response = client.delete("/analyses/999")
 
     assert response.status_code == 404
+
+
+def test_update_analysis_replaces_skill_lists(client: TestClient, fake_llm: FakeLLMClient):
+    created = client.post("/analyze", json={"job_ad": FAKE_JOB_AD}).json()
+
+    response = client.patch(
+        f"/analyses/{created['id']}",
+        json={"matching_skills": ["Python"], "missing_skills": ["FastAPI", "SQL"]},
+    )
+
+    assert response.json()["matching_skills"] == ["Python"]
+    assert client.get("/analyses").json()[0]["missing_skills"] == ["FastAPI", "SQL"]
+
+
+def test_update_analysis_rejects_null_skill_list(client: TestClient, fake_llm: FakeLLMClient):
+    created = client.post("/analyze", json={"job_ad": FAKE_JOB_AD}).json()
+
+    response = client.patch(f"/analyses/{created['id']}", json={"missing_skills": None})
+
+    assert response.status_code == 422

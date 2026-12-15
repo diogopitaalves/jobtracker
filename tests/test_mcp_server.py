@@ -176,3 +176,16 @@ def test_delete_analysis(api: TestClient, fake_llm: FakeLLMClient):
     call_tool("delete_analysis", {"analysis_id": created.structured_content["id"]})
 
     assert call_tool("list_analyses", {}).structured_content["result"] == []
+
+
+def test_update_analysis_can_move_a_skill(api: TestClient, fake_llm: FakeLLMClient):
+    created = call_tool("analyze_job", {"job_ad": FAKE_JOB_AD})
+
+    result = call_tool("update_analysis", {
+        "analysis_id": created.structured_content["id"],
+        "matching_skills": ["Python"],
+        "missing_skills": ["FastAPI", "SQL"],
+    })
+
+    assert result.structured_content["matching_skills"] == ["Python"]
+    assert result.structured_content["missing_skills"] == ["FastAPI", "SQL"]

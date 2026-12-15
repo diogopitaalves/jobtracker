@@ -8,7 +8,8 @@ from sqlmodel import Session, select
 
 from app.analysis import (
     AnalysisError,
-    JobAnalysis,
+    AnalysisPublic,
+    AnalysisUpdate,
     JobAnalysisRequest,
     analyze_job_ad,
     get_llm_client,
@@ -16,11 +17,13 @@ from app.analysis import (
 )
 from app.database import create_db_and_tables, get_session
 from app.models import (
+    Analysis,
     Application,
     ApplicationCreate,
     ApplicationPublic,
     ApplicationStatus,
     ApplicationUpdate,
+    JobFit,
 )
 
 
@@ -106,10 +109,40 @@ def delete_application(application_id: int, session: SessionDep) -> None:
     session.commit()
 
 
-@app.post("/analyze", response_model=JobAnalysis)
-def analyze_job(request: JobAnalysisRequest, client: LLMClientDep, profile: ProfileDep):
-    """Analyze a job ad with the LLM and compare it with the candidate profile."""
+@app.post("/analyze", response_model=AnalysisPublic, status_code=201)
+def analyze_job(
+    request: JobAnalysisRequest, client: LLMClientDep, profile: ProfileDep, session: SessionDep
+):
+    """Analyze a job ad with the LLM, compare it with the profile and save the result."""
     try:
-        return analyze_job_ad(client, request.job_ad, profile)
+        result = analyze_job_ad(client, request.job_ad, profile)
     except (AnalysisError, anthropic.APIError) as error:
         raise HTTPException(status_code=502, detail=f"LLM analysis failed: {error}") from error
+
+    analysis = Analysis(**result.model_dump())
+    session.add(analysis)
+    session.commit()
+    session.refresh(analysis)
+    return analysis
+
+
+@app.get("/analyses", response_model=list[AnalysisPublic])
+def list_analyses(session: SessionDep, fit: JobFit | None = None):
+    """List saved analyses, optionally filtered by fit verdict."""
+    statement = select(Analysis)
+    if fit is not None:
+        statement = statement.where(Analysis.fit == fit)
+    return session.exec(statement).all()
+
+
+@app.patch("/analyses/{analysis_id}", response_model=AnalysisPublic)
+def update_analysis(analysis_id: int, changes: AnalysisUpdate, session: SessionDep):
+    """Override the fit verdict of a saved analysis."""
+    analysis = session.get(Analysis, analysis_id)
+    if analysis is None:
+        raise HTTPException(status_code=404, detail="Analysis not found")
+    analysis.fit = changes.fit
+    session.add(analysis)
+    session.commit()
+    session.refresh(analysis)
+    return analysis

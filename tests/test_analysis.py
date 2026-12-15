@@ -60,18 +60,18 @@ def fake_llm() -> Generator[FakeLLMClient, None, None]:
     app.dependency_overrides.clear()
 
 
-def test_analyze_returns_structured_analysis(fake_llm: FakeLLMClient):
-    response = TestClient(app).post("/analyze", json={"job_ad": FAKE_JOB_AD})
+def test_analyze_returns_structured_analysis(client: TestClient, fake_llm: FakeLLMClient):
+    response = client.post("/analyze", json={"job_ad": FAKE_JOB_AD})
 
-    assert response.status_code == 200
+    assert response.status_code == 201
     data = response.json()
     assert data["company"] == "Acme Corp"
     assert data["missing_skills"] == ["FastAPI"]
     assert data["fit"] == "partial_fit"
 
 
-def test_analyze_sends_job_ad_profile_and_schema(fake_llm: FakeLLMClient):
-    TestClient(app).post("/analyze", json={"job_ad": FAKE_JOB_AD})
+def test_analyze_sends_job_ad_profile_and_schema(client: TestClient, fake_llm: FakeLLMClient):
+    client.post("/analyze", json={"job_ad": FAKE_JOB_AD})
 
     assert len(fake_llm.messages.calls) == 1
     call = fake_llm.messages.calls[0]
@@ -81,17 +81,63 @@ def test_analyze_sends_job_ad_profile_and_schema(fake_llm: FakeLLMClient):
     assert call["output_format"] is JobAnalysis
 
 
-def test_analyze_rejects_short_job_ad_without_calling_llm(fake_llm: FakeLLMClient):
-    response = TestClient(app).post("/analyze", json={"job_ad": "too short"})
+def test_analyze_rejects_short_job_ad_without_calling_llm(client: TestClient, fake_llm: FakeLLMClient):
+    response = client.post("/analyze", json={"job_ad": "too short"})
 
     assert response.status_code == 422
     assert fake_llm.messages.calls == []
 
 
-def test_analyze_returns_502_when_model_does_not_finish(fake_llm: FakeLLMClient):
+def test_analyze_returns_502_when_model_does_not_finish(client: TestClient, fake_llm: FakeLLMClient):
     fake_llm.messages.response = SimpleNamespace(stop_reason="refusal", parsed_output=None)
 
-    response = TestClient(app).post("/analyze", json={"job_ad": FAKE_JOB_AD})
+    response = client.post("/analyze", json={"job_ad": FAKE_JOB_AD})
 
     assert response.status_code == 502
     assert "refusal" in response.json()["detail"]
+    assert client.get("/analyses").json() == []  # nothing saved on failure
+
+
+def test_analyze_saves_the_analysis(client: TestClient, fake_llm: FakeLLMClient):
+    created = client.post("/analyze", json={"job_ad": FAKE_JOB_AD}).json()
+
+    saved = client.get("/analyses").json()
+
+    assert len(saved) == 1
+    assert saved[0]["id"] == created["id"]
+    assert saved[0]["required_skills"] == ["Python", "FastAPI", "SQL"]
+    assert saved[0]["fit"] == "partial_fit"
+
+
+def test_list_analyses_filters_by_fit(client: TestClient, fake_llm: FakeLLMClient):
+    client.post("/analyze", json={"job_ad": FAKE_JOB_AD})
+    not_a_fit = FAKE_ANALYSIS.model_copy(update={"fit": JobFit.NOT_A_FIT})
+    fake_llm.messages.response = SimpleNamespace(stop_reason="end_turn", parsed_output=not_a_fit)
+    client.post("/analyze", json={"job_ad": FAKE_JOB_AD})
+
+    response = client.get("/analyses", params={"fit": "not_a_fit"})
+
+    assert [a["fit"] for a in response.json()] == ["not_a_fit"]
+
+
+def test_user_can_override_fit(client: TestClient, fake_llm: FakeLLMClient):
+    created = client.post("/analyze", json={"job_ad": FAKE_JOB_AD}).json()
+
+    response = client.patch(f"/analyses/{created['id']}", json={"fit": "good_fit"})
+
+    assert response.status_code == 200
+    assert response.json()["fit"] == "good_fit"
+
+
+def test_update_missing_analysis_returns_404(client: TestClient):
+    response = client.patch("/analyses/999", json={"fit": "good_fit"})
+
+    assert response.status_code == 404
+
+
+def test_update_analysis_rejects_unknown_fit(client: TestClient, fake_llm: FakeLLMClient):
+    created = client.post("/analyze", json={"job_ad": FAKE_JOB_AD}).json()
+
+    response = client.patch(f"/analyses/{created['id']}", json={"fit": "maybe"})
+
+    assert response.status_code == 422

@@ -2,6 +2,7 @@ from datetime import date
 from enum import StrEnum
 
 from pydantic import field_validator
+from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
 
@@ -73,3 +74,24 @@ class ApplicationUpdate(SQLModel):
         if value is None:
             raise ValueError("cannot be null")
         return value
+
+
+class Analysis(SQLModel, table=True):
+    """Database table: a job ad analysis saved after calling the LLM.
+
+    SQLite has no list type, so the skill lists are stored as JSON text.
+    """
+
+    id: int | None = Field(default=None, primary_key=True)
+    analyzed_on: date = Field(default_factory=date.today)
+    company: str | None = None
+    role: str
+    location: str | None = None
+    required_skills: list[str] = Field(sa_column=Column(JSON, nullable=False))
+    nice_to_have_skills: list[str] = Field(sa_column=Column(JSON, nullable=False))
+    years_of_experience: int | None = None
+    matching_skills: list[str] = Field(sa_column=Column(JSON, nullable=False))
+    missing_skills: list[str] = Field(sa_column=Column(JSON, nullable=False))
+    fit: JobFit
+    fit_reason: str
+    summary: str

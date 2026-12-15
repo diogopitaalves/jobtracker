@@ -1,7 +1,8 @@
+from datetime import date
 from pathlib import Path
 
 import anthropic
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import LLM_MODEL, PROFILE_PATH
 from app.models import JobFit
@@ -61,6 +62,21 @@ class JobAnalysis(BaseModel):
     summary: str = Field(
         description="Two or three sentences on how well the candidate fits this job."
     )
+
+
+class AnalysisPublic(JobAnalysis):
+    """A saved analysis as the API returns it: the LLM fields plus id and date."""
+
+    model_config = ConfigDict(from_attributes=True)  # can be built from the table object
+
+    id: int
+    analyzed_on: date
+
+
+class AnalysisUpdate(BaseModel):
+    """The user can override the LLM's fit verdict."""
+
+    fit: JobFit
 
 
 class AnalysisError(Exception):

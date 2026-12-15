@@ -43,6 +43,8 @@ def test_server_exposes_all_tools():
         "update_application",
         "delete_application",
         "analyze_job",
+        "list_analyses",
+        "update_fit",
     }
 
 
@@ -108,13 +110,42 @@ def test_delete_application_is_marked_destructive():
     assert tool.annotations.destructive_hint is True
 
 
-def test_analyze_job(api: TestClient):
+@pytest.fixture
+def fake_llm(api: TestClient) -> FakeLLMClient:
+    """Use the fake LLM and profile in the test API (overrides are cleared by `client`)."""
     fake = FakeLLMClient()
-    mcp_server_app = api.app
-    mcp_server_app.dependency_overrides[get_llm_client] = lambda: fake
-    mcp_server_app.dependency_overrides[load_profile] = lambda: FAKE_PROFILE
+    api.app.dependency_overrides[get_llm_client] = lambda: fake
+    api.app.dependency_overrides[load_profile] = lambda: FAKE_PROFILE
+    return fake
 
+
+def test_analyze_job_saves_the_analysis(api: TestClient, fake_llm: FakeLLMClient):
     result = call_tool("analyze_job", {"job_ad": FAKE_JOB_AD})
 
     assert result.structured_content["company"] == "Acme Corp"
-    assert len(fake.messages.calls) == 1
+    assert result.structured_content["fit"] == "partial_fit"
+    assert len(fake_llm.messages.calls) == 1
+    saved = call_tool("list_analyses", {}).structured_content["result"]
+    assert [a["id"] for a in saved] == [result.structured_content["id"]]
+
+
+def test_list_analyses_filters_by_fit(api: TestClient, fake_llm: FakeLLMClient):
+    call_tool("analyze_job", {"job_ad": FAKE_JOB_AD})  # fake verdict: partial_fit
+
+    result = call_tool("list_analyses", {"fit": "not_a_fit"})
+
+    assert result.structured_content["result"] == []
+
+
+def test_update_fit(api: TestClient, fake_llm: FakeLLMClient):
+    created = call_tool("analyze_job", {"job_ad": FAKE_JOB_AD})
+
+    result = call_tool("update_fit", {"analysis_id": created.structured_content["id"], "fit": "not_a_fit"})
+
+    assert result.structured_content["fit"] == "not_a_fit"
+
+
+def test_update_fit_of_missing_analysis_is_an_error(api: TestClient):
+    result = call_tool("update_fit", {"analysis_id": 999, "fit": "good_fit"})
+
+    assert result.is_error

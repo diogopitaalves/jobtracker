@@ -12,9 +12,9 @@ import httpx
 from mcp.server import MCPServer
 from mcp_types import ToolAnnotations
 
-from app.analysis import JobAnalysis
+from app.analysis import AnalysisPublic
 from app.config import API_URL
-from app.models import ApplicationPublic, ApplicationStatus
+from app.models import ApplicationPublic, ApplicationStatus, JobFit
 
 mcp = MCPServer(
     name="JobTracker",
@@ -119,14 +119,35 @@ def delete_application(application_id: int) -> str:
 
 
 @mcp.tool()
-def analyze_job(job_ad: str) -> JobAnalysis:
-    """Analyze a job ad with an LLM and compare it with the user's profile.
+def analyze_job(job_ad: str) -> AnalysisPublic:
+    """Analyze a job ad with an LLM, compare it with the user's profile and save it.
 
-    Returns company, role, required and nice-to-have skills, and which
-    requirements the user meets or misses. Each call costs a small amount of
-    API credit, so only use it when the user asks to analyze a job ad.
+    Returns company, role, skills, which requirements the user meets or misses,
+    and a fit verdict (good_fit, partial_fit, not_a_fit) with a reason.
+    The analysis is saved automatically; it is NOT an application. If the user
+    then applies, record it with add_application.
+    Each call costs a small amount of API credit, so only use it when the user
+    asks to analyze a job ad. Call list_analyses first to avoid analyzing the
+    same ad twice.
     """
-    return JobAnalysis.model_validate(call_api("POST", "/analyze", json={"job_ad": job_ad}))
+    return AnalysisPublic.model_validate(call_api("POST", "/analyze", json={"job_ad": job_ad}))
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def list_analyses(fit: JobFit | None = None) -> list[AnalysisPublic]:
+    """List job ads the user already analyzed, optionally only those with one fit verdict."""
+    path = "/analyses" if fit is None else f"/analyses?fit={fit.value}"
+    return [AnalysisPublic.model_validate(item) for item in call_api("GET", path)]
+
+
+@mcp.tool()
+def update_fit(analysis_id: int, fit: JobFit) -> AnalysisPublic:
+    """Override the fit verdict of a saved analysis when the user disagrees with it.
+
+    Use list_analyses first to find the analysis_id.
+    """
+    data = call_api("PATCH", f"/analyses/{analysis_id}", json={"fit": fit.value})
+    return AnalysisPublic.model_validate(data)
 
 
 if __name__ == "__main__":

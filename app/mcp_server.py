@@ -150,5 +150,35 @@ def update_fit(analysis_id: int, fit: JobFit) -> AnalysisPublic:
     return AnalysisPublic.model_validate(data)
 
 
+@mcp.tool()
+def update_analysis(
+    analysis_id: int,
+    company: str | None = None,
+    role: str | None = None,
+    location: str | None = None,
+    fit_reason: str | None = None,
+) -> AnalysisPublic:
+    """Correct details of a saved analysis. Only the fields given are changed.
+
+    To change the fit verdict, use update_fit instead.
+    """
+    changes = {"company": company, "role": role, "location": location, "fit_reason": fit_reason}
+    payload = {field: value for field, value in changes.items() if value is not None}
+    if not payload:
+        raise ValueError("Give at least one field to change.")
+    data = call_api("PATCH", f"/analyses/{analysis_id}", json=payload)
+    return AnalysisPublic.model_validate(data)
+
+
+@mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
+def delete_analysis(analysis_id: int) -> str:
+    """Permanently delete a saved analysis. This cannot be undone.
+
+    Always confirm with the user before calling this tool.
+    """
+    call_api("DELETE", f"/analyses/{analysis_id}")
+    return f"Analysis {analysis_id} deleted."
+
+
 if __name__ == "__main__":
     mcp.run()  # stdio transport: the AI client talks to this process via stdin/stdout

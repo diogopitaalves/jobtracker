@@ -45,6 +45,8 @@ def test_server_exposes_all_tools():
         "analyze_job",
         "list_analyses",
         "update_fit",
+        "update_analysis",
+        "delete_analysis",
     }
 
 
@@ -149,3 +151,28 @@ def test_update_fit_of_missing_analysis_is_an_error(api: TestClient):
     result = call_tool("update_fit", {"analysis_id": 999, "fit": "good_fit"})
 
     assert result.is_error
+
+
+def test_update_analysis_changes_only_given_fields(api: TestClient, fake_llm: FakeLLMClient):
+    created = call_tool("analyze_job", {"job_ad": FAKE_JOB_AD})
+
+    result = call_tool("update_analysis", {"analysis_id": created.structured_content["id"], "location": "Remote"})
+
+    assert result.structured_content["location"] == "Remote"
+    assert result.structured_content["company"] == "Acme Corp"
+
+
+def test_update_analysis_without_fields_is_an_error(api: TestClient, fake_llm: FakeLLMClient):
+    created = call_tool("analyze_job", {"job_ad": FAKE_JOB_AD})
+
+    result = call_tool("update_analysis", {"analysis_id": created.structured_content["id"]})
+
+    assert result.is_error
+
+
+def test_delete_analysis(api: TestClient, fake_llm: FakeLLMClient):
+    created = call_tool("analyze_job", {"job_ad": FAKE_JOB_AD})
+
+    call_tool("delete_analysis", {"analysis_id": created.structured_content["id"]})
+
+    assert call_tool("list_analyses", {}).structured_content["result"] == []

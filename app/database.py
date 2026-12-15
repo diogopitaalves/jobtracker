@@ -1,9 +1,8 @@
-import os
 from collections.abc import Generator
 
 from sqlmodel import Session, SQLModel, create_engine
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./jobtracker.db")
+from app.config import DATABASE_URL
 
 # SQLite only allows the thread that created a connection to use it.
 # FastAPI may handle a request across threads, so we turn that check off.

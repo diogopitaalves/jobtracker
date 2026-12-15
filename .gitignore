@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Personal candidate profile (only profile.example.md is committed)
+profile.md
+
 # Python
 __pycache__/
 *.py[cod]

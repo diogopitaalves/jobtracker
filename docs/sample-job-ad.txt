@@ -1,0 +1,26 @@
+Junior AI Engineer (m/f) - Lisbon, hybrid
+
+Brightwave Labs is a small startup building AI assistants for customer support teams.
+We are looking for a Junior AI Engineer to join our product team of six.
+
+What you will do
+- Build and maintain Python APIs that connect our product to large language models
+- Design prompts and structured outputs, and measure their quality
+- Write automated tests and keep our CI pipeline green
+- Work closely with the founders on new product features
+
+Requirements
+- Degree in Computer Science, Computer Engineering or similar
+- Good knowledge of Python
+- Experience building REST APIs
+- Familiarity with LLM APIs (OpenAI, Anthropic or similar)
+- Git and GitHub
+- Fluent English
+
+Nice to have
+- FastAPI
+- Docker
+- Experience with MCP (Model Context Protocol) or AI agents
+- A public portfolio on GitHub
+
+0-2 years of experience. Recent graduates are welcome.

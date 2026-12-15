@@ -10,7 +10,9 @@ Track your job applications and analyze job ads with an LLM, from a REST API or 
 - **AI job ad analysis**: paste a job ad and get structured JSON back (company, role, required and nice-to-have skills, years of experience) plus a comparison with your profile: what you have and what you are missing.
 - **MCP server** that exposes the API as tools, so Claude can add, list, update and analyze applications in a normal conversation.
 
-<!-- Demo GIF goes here: ![Demo](docs/demo.gif) -->
+![Demo: Claude analyzes a job ad, adds the application and updates its status through the MCP server](docs/demo.gif)
+
+*Demo with fictional data: the sample job ad is in [`docs/sample-job-ad.txt`](docs/sample-job-ad.txt).*
 
 ## Architecture
 

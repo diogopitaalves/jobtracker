@@ -111,9 +111,10 @@ Fit values: `good_fit`, `partial_fit`, `not_a_fit`.
 
 ```bash
 pytest
+ruff check .   # lint
 ```
 
-The suite runs on every push with GitHub Actions. It needs no API key and costs nothing:
+Both run on every push with GitHub Actions. The test suite needs no API key and costs nothing:
 
 - each test gets a fresh **in-memory SQLite** database;
 - the **LLM client is replaced by a fake** through FastAPI dependency overrides, so tests check how the request is built and how failures are handled;

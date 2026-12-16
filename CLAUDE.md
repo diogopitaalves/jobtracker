@@ -10,6 +10,7 @@ source .venv/bin/activate            # always work inside the venv (Python 3.12)
 pip install -r requirements-dev.txt  # install app + dev dependencies
 fastapi dev app/main.py              # run the API with auto-reload on :8000
 pytest                               # run all tests (must pass before every commit)
+ruff check .                         # lint (must pass before every commit; runs in CI)
 python -m app.mcp_server             # run the MCP server (stdio); the API must be running
 ```
 

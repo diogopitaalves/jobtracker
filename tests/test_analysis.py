@@ -195,3 +195,12 @@ def test_update_analysis_rejects_null_skill_list(client: TestClient, fake_llm: F
     response = client.patch(f"/analyses/{created['id']}", json={"missing_skills": None})
 
     assert response.status_code == 422
+
+
+def test_list_analyses_most_recent_first(client: TestClient, fake_llm: FakeLLMClient):
+    first = client.post("/analyze", json={"job_ad": FAKE_JOB_AD}).json()
+    second = client.post("/analyze", json={"job_ad": FAKE_JOB_AD}).json()
+
+    response = client.get("/analyses")
+
+    assert [a["id"] for a in response.json()] == [second["id"], first["id"]]

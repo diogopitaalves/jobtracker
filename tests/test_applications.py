@@ -110,3 +110,12 @@ def test_delete_missing_application_returns_404(client: TestClient):
     response = client.delete("/applications/999")
 
     assert response.status_code == 404
+
+
+def test_list_applications_most_recent_first(client: TestClient):
+    client.post("/applications", json={"company": "Old Corp", "role": "Dev", "applied_on": "2026-01-10"})
+    client.post("/applications", json={"company": "New Corp", "role": "Dev", "applied_on": "2026-03-01"})
+
+    response = client.get("/applications")
+
+    assert [a["company"] for a in response.json()] == ["New Corp", "Old Corp"]

@@ -4,7 +4,7 @@ from typing import Annotated
 
 import anthropic
 from fastapi import Depends, FastAPI, HTTPException
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.analysis import (
     AnalysisError,
@@ -66,8 +66,10 @@ def create_application(application: ApplicationCreate, session: SessionDep):
 
 @app.get("/applications", response_model=list[ApplicationPublic])
 def list_applications(session: SessionDep, status: ApplicationStatus | None = None):
-    """List job applications, optionally filtered by status."""
-    statement = select(Application)
+    """List job applications, most recent first, optionally filtered by status."""
+    statement = select(Application).order_by(
+        col(Application.applied_on).desc(), col(Application.id).desc()
+    )
     if status is not None:
         statement = statement.where(Application.status == status)
     return session.exec(statement).all()
@@ -128,8 +130,8 @@ def analyze_job(
 
 @app.get("/analyses", response_model=list[AnalysisPublic])
 def list_analyses(session: SessionDep, fit: JobFit | None = None):
-    """List saved analyses, optionally filtered by fit verdict."""
-    statement = select(Analysis)
+    """List saved analyses, most recent first, optionally filtered by fit verdict."""
+    statement = select(Analysis).order_by(col(Analysis.id).desc())
     if fit is not None:
         statement = statement.where(Analysis.fit == fit)
     return session.exec(statement).all()

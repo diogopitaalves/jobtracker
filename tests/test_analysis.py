@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
+from app import analysis
 from app.analysis import JobAnalysis, get_llm_client, load_profile
 from app.main import app
 from app.models import JobFit
@@ -204,3 +205,17 @@ def test_list_analyses_most_recent_first(client: TestClient, fake_llm: FakeLLMCl
     response = client.get("/analyses")
 
     assert [a["id"] for a in response.json()] == [second["id"], first["id"]]
+
+
+def test_analyze_returns_clear_error_when_profile_is_missing(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    fake = FakeLLMClient()
+    app.dependency_overrides[get_llm_client] = lambda: fake  # real load_profile is used
+    monkeypatch.setattr(analysis, "PROFILE_PATH", "does-not-exist.md")
+
+    response = client.post("/analyze", json={"job_ad": FAKE_JOB_AD})
+
+    assert response.status_code == 500
+    assert "does-not-exist.md" in response.json()["detail"]
+    assert fake.messages.calls == []  # no LLM call, no cost

@@ -2,6 +2,7 @@ from datetime import date
 from pathlib import Path
 
 import anthropic
+from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.config import LLM_MODEL, PROFILE_PATH
@@ -109,8 +110,18 @@ class AnalysisError(Exception):
 
 
 def load_profile() -> str:
-    """Read the candidate profile from the file set in PROFILE_PATH."""
-    return Path(PROFILE_PATH).read_text(encoding="utf-8")
+    """Read the candidate profile from the file set in PROFILE_PATH.
+
+    A missing file is a server setup problem, so it is a 500, but with a clear
+    message instead of a stack trace.
+    """
+    try:
+        return Path(PROFILE_PATH).read_text(encoding="utf-8")
+    except FileNotFoundError as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Profile file not found: {PROFILE_PATH}. Check PROFILE_PATH in .env.",
+        ) from error
 
 
 def get_llm_client() -> anthropic.Anthropic:

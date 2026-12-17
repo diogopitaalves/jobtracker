@@ -1,0 +1,21 @@
+# Run the API with: docker compose up --build
+services:
+  api:
+    build: .  # build the image from the Dockerfile in this folder
+    ports:
+      - "8000:8000"  # Mac port : container port
+    volumes:
+      # Database lives in a named volume, so it survives container removal
+      - jobtracker-data:/app/data
+      # Your profile, read-only. PROFILE_PATH comes from .env (profile.example.md by default)
+      - ./${PROFILE_PATH:-profile.example.md}:/app/profile.md:ro
+    environment:
+      PROFILE_PATH: profile.md  # inside the container, always read the mounted file
+    env_file:
+      # ANTHROPIC_API_KEY for job ad analysis. Optional: without it, only /analyze fails
+      - path: .env.docker
+        required: false
+
+volumes:
+  jobtracker-data:
+    name: jobtracker-data  # fixed name, so it is the same volume used with docker run

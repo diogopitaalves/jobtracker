@@ -12,6 +12,7 @@ fastapi dev app/main.py              # run the API with auto-reload on :8000
 pytest                               # run all tests (must pass before every commit)
 ruff check .                         # lint (must pass before every commit; runs in CI)
 python -m app.mcp_server             # run the MCP server (stdio); the API must be running
+docker compose up --build            # run the API in Docker (data in the jobtracker-data volume)
 ```
 
 ## Structure
@@ -22,6 +23,7 @@ python -m app.mcp_server             # run the MCP server (stdio); the API must 
 - `app/analysis.py`: job ad analysis with the Claude API (structured outputs)
 - `app/mcp_server.py`: MCP server; a thin adapter that calls the REST API over HTTP
 - `app/config.py`: settings read from environment variables and `.env`
+- `Dockerfile`, `compose.yaml`: container setup; secrets (`.env.docker`) and `profile.md` are passed at runtime, never copied into the image
 - `tests/`: pytest suite; in-memory SQLite, fake LLM client, in-process MCP client
 
 ## Rules

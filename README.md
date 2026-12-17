@@ -36,7 +36,8 @@ The MCP server is a thin adapter: every tool calls the REST API, so validation a
 | Database | SQLModel (SQLAlchemy), SQLite |
 | AI | Anthropic Python SDK, Claude Haiku 5.5, structured outputs |
 | MCP | Official MCP Python SDK (`MCPServer`) |
-| Testing and CI | pytest, GitHub Actions |
+| Testing and CI | pytest, ruff, GitHub Actions |
+| Containers | Docker, Docker Compose |
 
 ## Getting started
 
@@ -53,6 +54,19 @@ fastapi dev app/main.py
 ```
 
 Open http://127.0.0.1:8000/docs for the interactive API docs.
+
+### Running with Docker
+
+Requirements: Docker (e.g. Docker Desktop). No local Python needed.
+
+```bash
+cp .env.example .env    # set PROFILE_PATH=profile.md to use your own profile
+docker compose up --build
+```
+
+- The database lives in the `jobtracker-data` volume, so it survives when the container is removed.
+- Your profile is mounted read-only into the container; it is never copied into the image.
+- For job ad analysis, put `ANTHROPIC_API_KEY=sk-ant-...` in a file named `.env.docker` (ignored by git and Docker). Without it, everything except `/analyze` works.
 
 ### Enabling job ad analysis
 
@@ -128,6 +142,7 @@ Both run on every push with GitHub Actions. The test suite needs no API key and 
 - **502 Bad Gateway** when the LLM fails, to separate "our server is fine, the upstream service failed" from server bugs.
 - **Analyses are separate from applications**: analyzing a job is not applying to it. The LLM suggests a fit verdict, but the user has the final say and can override it. Skill lists are stored in JSON columns, since SQLite has no list type.
 - **Prompt injection**: the job ad is wrapped in tags and treated as untrusted data in the system prompt.
+- **Docker**: dependencies are installed before the code is copied, so code changes reuse the cached layer. Secrets and the profile are passed when the container starts (`env_file`, read-only mount), never baked into the image.
 - **Cost**: Claude Haiku 5.5 by default (configurable with `LLM_MODEL`); inputs are validated before any LLM call.
 
 ## Project structure
@@ -141,6 +156,8 @@ app/
   mcp_server.py   MCP server (tools call the REST API)
   config.py       settings from environment variables / .env
 tests/            pytest suite (API, LLM with a fake client, MCP)
+Dockerfile        container image for the API
+compose.yaml      runs the API with its volume, profile and API key
 CLAUDE.md         project rules for Claude Code
 ```
 
@@ -157,7 +174,9 @@ I built JobTracker with Claude Code as a pair programmer and teacher. My goal wa
 ## Roadmap
 
 - [x] Save analyses with a fit verdict
-- [ ] Docker and PostgreSQL
+- [x] Docker and Docker Compose
+- [ ] PostgreSQL in Docker Compose
+- [ ] Database migrations with Alembic
 - [ ] Link an analysis to the application created from it
 - [ ] Simple web UI
 

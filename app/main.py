@@ -15,7 +15,7 @@ from app.analysis import (
     get_llm_client,
     load_profile,
 )
-from app.database import create_db_and_tables, get_session
+from app.database import get_session, run_migrations
 from app.models import (
     Analysis,
     Application,
@@ -30,7 +30,7 @@ from app.models import (
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Run setup code once when the app starts."""
-    create_db_and_tables()
+    run_migrations()
     yield
 
 

@@ -11,6 +11,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Then copy the application code and the example profile
 COPY app/ app/
+COPY alembic.ini .
+COPY migrations/ migrations/
 COPY profile.example.md .
 
 # Keep the database in its own folder, so a volume can be mounted there

@@ -7,6 +7,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from sqlmodel import Session, col, select
 
 from app.analysis import (
+    AnalysisDetail,
     AnalysisError,
     AnalysisPublic,
     AnalysisUpdate,
@@ -121,7 +122,7 @@ def analyze_job(
     except (AnalysisError, anthropic.APIError) as error:
         raise HTTPException(status_code=502, detail=f"LLM analysis failed: {error}") from error
 
-    analysis = Analysis(**result.model_dump())
+    analysis = Analysis(**result.model_dump(), job_ad=request.job_ad)
     session.add(analysis)
     session.commit()
     session.refresh(analysis)
@@ -143,6 +144,12 @@ def get_analysis_or_404(session: Session, analysis_id: int) -> Analysis:
     if analysis is None:
         raise HTTPException(status_code=404, detail="Analysis not found")
     return analysis
+
+
+@app.get("/analyses/{analysis_id}", response_model=AnalysisDetail)
+def read_analysis(analysis_id: int, session: SessionDep):
+    """Get one saved analysis, including the original job ad text."""
+    return get_analysis_or_404(session, analysis_id)
 
 
 @app.patch("/analyses/{analysis_id}", response_model=AnalysisPublic)

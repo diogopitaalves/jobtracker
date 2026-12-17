@@ -79,6 +79,12 @@ class AnalysisPublic(JobAnalysis):
     analyzed_on: date
 
 
+class AnalysisDetail(AnalysisPublic):
+    """One saved analysis with the original job ad text (can be long, so not in lists)."""
+
+    job_ad: str | None
+
+
 class AnalysisUpdate(BaseModel):
     """Fields the user can correct in a saved analysis. Every field is optional."""
 

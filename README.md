@@ -101,7 +101,7 @@ Add this to `~/Library/Application Support/Claude/claude_desktop_config.json`, u
 }
 ```
 
-Available tools: `add_application`, `list_applications`, `update_status`, `update_application`, `delete_application` (marked destructive), `analyze_job`, `list_analyses`, `update_fit`, `update_analysis` and `delete_analysis` (marked destructive).
+Available tools: `add_application`, `list_applications`, `update_status`, `update_application`, `delete_application` (marked destructive), `analyze_job`, `list_analyses`, `get_analysis`, `update_fit`, `update_analysis` and `delete_analysis` (marked destructive).
 
 ## API
 
@@ -115,6 +115,7 @@ Available tools: `add_application`, `list_applications`, `update_status`, `updat
 | `DELETE` | `/applications/{id}` | Delete an application (204) |
 | `POST` | `/analyze` | Analyze a job ad against your profile and save the result (201; 502 if the LLM fails) |
 | `GET` | `/analyses?fit=` | List saved analyses, optionally by fit verdict |
+| `GET` | `/analyses/{id}` | Get one analysis with the original job ad text (404 if missing) |
 | `PATCH` | `/analyses/{id}` | Correct an analysis or override its fit verdict (404 if missing) |
 | `DELETE` | `/analyses/{id}` | Delete an analysis (204) |
 

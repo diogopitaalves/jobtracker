@@ -95,3 +95,5 @@ class Analysis(SQLModel, table=True):
     fit: JobFit
     fit_reason: str
     summary: str
+    # Original text of the job ad. Null for analyses saved before this column existed.
+    job_ad: str | None = None

@@ -12,7 +12,7 @@ import httpx
 from mcp.server import MCPServer
 from mcp_types import ToolAnnotations
 
-from app.analysis import AnalysisPublic
+from app.analysis import AnalysisDetail, AnalysisPublic
 from app.config import API_URL
 from app.models import ApplicationPublic, ApplicationStatus, JobFit
 
@@ -138,6 +138,16 @@ def list_analyses(fit: JobFit | None = None) -> list[AnalysisPublic]:
     """List job ads the user already analyzed, optionally only those with one fit verdict."""
     path = "/analyses" if fit is None else f"/analyses?fit={fit.value}"
     return [AnalysisPublic.model_validate(item) for item in call_api("GET", path)]
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_analysis(analysis_id: int) -> AnalysisDetail:
+    """Get one saved analysis, including the original job ad text.
+
+    Use it when the user wants to reread a job ad; list_analyses does not include the text.
+    The text is empty for analyses saved before job ads were stored.
+    """
+    return AnalysisDetail.model_validate(call_api("GET", f"/analyses/{analysis_id}"))
 
 
 @mcp.tool()

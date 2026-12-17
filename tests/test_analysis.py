@@ -219,3 +219,26 @@ def test_analyze_returns_clear_error_when_profile_is_missing(
     assert response.status_code == 500
     assert "does-not-exist.md" in response.json()["detail"]
     assert fake.messages.calls == []  # no LLM call, no cost
+
+
+def test_analysis_keeps_the_job_ad_text(client: TestClient, fake_llm: FakeLLMClient):
+    created = client.post("/analyze", json={"job_ad": FAKE_JOB_AD}).json()
+
+    response = client.get(f"/analyses/{created['id']}")
+
+    assert response.status_code == 200
+    assert response.json()["job_ad"] == FAKE_JOB_AD
+
+
+def test_list_analyses_leaves_out_the_job_ad_text(client: TestClient, fake_llm: FakeLLMClient):
+    client.post("/analyze", json={"job_ad": FAKE_JOB_AD})
+
+    response = client.get("/analyses")
+
+    assert "job_ad" not in response.json()[0]
+
+
+def test_read_missing_analysis_returns_404(client: TestClient):
+    response = client.get("/analyses/999")
+
+    assert response.status_code == 404

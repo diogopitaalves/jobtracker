@@ -44,6 +44,7 @@ def test_server_exposes_all_tools():
         "delete_application",
         "analyze_job",
         "list_analyses",
+        "get_analysis",
         "update_fit",
         "update_analysis",
         "delete_analysis",
@@ -189,3 +190,11 @@ def test_update_analysis_can_move_a_skill(api: TestClient, fake_llm: FakeLLMClie
 
     assert result.structured_content["matching_skills"] == ["Python"]
     assert result.structured_content["missing_skills"] == ["FastAPI", "SQL"]
+
+
+def test_get_analysis_returns_the_job_ad(api: TestClient, fake_llm: FakeLLMClient):
+    created = call_tool("analyze_job", {"job_ad": FAKE_JOB_AD})
+
+    result = call_tool("get_analysis", {"analysis_id": created.structured_content["id"]})
+
+    assert result.structured_content["job_ad"] == FAKE_JOB_AD

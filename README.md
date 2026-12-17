@@ -176,9 +176,9 @@ I built JobTracker with Claude Code as a pair programmer and teacher. My goal wa
 
 - [x] Save analyses with a fit verdict
 - [x] Docker and Docker Compose
-- [ ] PostgreSQL in Docker Compose
-- [ ] Database migrations with Alembic
-- [ ] Link an analysis to the application created from it
+- [x] Database migrations with Alembic
+- [x] Store the job ad text with each analysis
+- [ ] PostgreSQL in Docker Compose (not needed while it is a single-user app)
 - [ ] Simple web UI
 
 ## License

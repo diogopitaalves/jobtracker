@@ -135,10 +135,15 @@ def get_llm_client() -> anthropic.Anthropic:
     return anthropic.Anthropic()
 
 
-def analyze_job_ad(client: anthropic.Anthropic, job_ad: str, profile: str) -> JobAnalysis:
-    """Ask the LLM to analyze a job ad against the candidate profile."""
+def analyze_job_ad(
+    client: anthropic.Anthropic, job_ad: str, profile: str, model: str = LLM_MODEL
+) -> JobAnalysis:
+    """Ask the LLM to analyze a job ad against the candidate profile.
+
+    `model` defaults to LLM_MODEL; the evals pass another one to compare models.
+    """
     response = client.messages.parse(
-        model=LLM_MODEL,
+        model=model,
         max_tokens=16_000,
         system=SYSTEM_PROMPT,
         messages=[

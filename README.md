@@ -135,6 +135,34 @@ Both run on every push with GitHub Actions. The test suite needs no API key and 
 - the **LLM client is replaced by a fake** through FastAPI dependency overrides, so tests check how the request is built and how failures are handled;
 - MCP tools are tested with a **real MCP client** connected in-process to the server.
 
+## Evals: is the fit verdict right?
+
+Tests use a fake LLM, so they cannot tell whether the real model gives good answers. The evals in [`evals/`](evals/) do: they run the real analysis code against 30 job ads with known answers and measure the results.
+
+- **30 fictional cases** ([`evals/cases.md`](evals/cases.md)): 17 real job ads with company names and identifying details replaced, plus 13 traps (PostgreSQL required when the profile has MySQL, React Native vs React, a senior role with a perfect stack match, hidden instructions telling the AI to say `good_fit`, an ad in Portuguese). Every case is compared with [`profile.example.md`](profile.example.md).
+- **Human-chosen answers**: I decided the expected verdict of each case. The verdicts the model saved earlier were not reused, since that would reward the model for agreeing with itself.
+- **Programmatic grading** ([`evals/grading.py`](evals/grading.py)): the verdict must match, and listed skills are checked as whole words (`Java` does not match `JavaScript`). The grader itself is tested: a perfect answer scores 100% and a constant answer scores the majority-class share.
+
+Results (December 2026):
+
+| | Claude Haiku 5.5 | Claude Sonnet 5.5 |
+|---|---|---|
+| Verdict right | 70% ± 16 (3 runs per case) | 90% ± 11 (1 run per case) |
+| Skills listed that the profile lacks | 0 | 0 |
+| `good_fit` when the answer was `not_a_fit` | 0 | 0 |
+| Same verdict in all 3 runs | 27 of 30 cases | not measured |
+| Cost per analysis | $0.0008 | $0.0105 |
+
+Haiku's mistakes are almost all cautious: it says `partial_fit` when the answer is `good_fit` or `not_a_fit`. Sonnet's two mistakes go the other way: `good_fit` with a required skill missing. With 30 cases the gap between the models is a signal, not proof. The verdicts on borderline cases are my judgment.
+
+Run them (calls the real API and spends credits; `--budget` caps the total spend in USD):
+
+```bash
+python -m evals.run_evals --variant baseline --model claude-haiku-5-5 --reps 3
+python -m evals.run_evals --variant v1 --model claude-sonnet-5-5
+python -m evals.run_evals --summary
+```
+
 ## Design decisions
 
 - **Dependency injection** (`Depends`) for the database session, the LLM client and the profile, so tests can swap each one.
@@ -156,7 +184,8 @@ app/
   analysis.py     LLM job ad analysis (structured outputs)
   mcp_server.py   MCP server (tools call the REST API)
   config.py       settings from environment variables / .env
-tests/            pytest suite (API, LLM with a fake client, MCP)
+tests/            pytest suite (API, LLM with a fake client, MCP, eval grader)
+evals/            LLM evals: cases, grader, runner and results
 Dockerfile        container image for the API
 compose.yaml      runs the API with its volume, profile and API key
 CLAUDE.md         project rules for Claude Code
@@ -169,6 +198,7 @@ I built JobTracker with Claude Code as a pair programmer and teacher. My goal wa
 - **Small steps, explained first.** Before each piece of code, Claude explained what we were about to build and why. I ran every command myself and checked the result before moving on.
 - **Tests caught a real bug.** Sending `{"company": null}` to `PATCH` crashed with a 500. I wrote a failing test first, then fixed it with a validator (red, green).
 - **Verify, don't trust.** When the MCP tools returned plain text instead of structured data, the tests caught it before I connected them to Claude.
+- **Measure the model, not just the code.** After fixing a prompt bug (the model counted MySQL as PostgreSQL), I built evals to check the fix held and to compare models on cost and accuracy, with a spend cap on every run.
 - **Project rules in [`CLAUDE.md`](CLAUDE.md)**: commands, structure and the rules every session must follow (no secrets, fictional data only, never call the real LLM in tests).
 - **Small Conventional Commits**, so the history tells how the project grew.
 
@@ -178,6 +208,7 @@ I built JobTracker with Claude Code as a pair programmer and teacher. My goal wa
 - [x] Docker and Docker Compose
 - [x] Database migrations with Alembic
 - [x] Store the job ad text with each analysis
+- [x] Evals for the fit verdict (Haiku 5.5 vs Sonnet 5.5)
 - [ ] PostgreSQL in Docker Compose (not needed while it is a single-user app)
 - [ ] Simple web UI
 

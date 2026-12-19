@@ -13,6 +13,7 @@ pytest                               # run all tests (must pass before every com
 ruff check .                         # lint (must pass before every commit; runs in CI)
 python -m app.mcp_server             # run the MCP server (stdio); the API must be running
 docker compose up --build            # run the API in Docker (data in the jobtracker-data volume)
+python -m evals.run_evals --summary  # print eval results (free); running evals calls the real LLM
 ```
 
 ## Structure
@@ -25,6 +26,7 @@ docker compose up --build            # run the API in Docker (data in the jobtra
 - `app/config.py`: settings read from environment variables and `.env`
 - `Dockerfile`, `compose.yaml`: container setup; secrets (`.env.docker`) and `profile.md` are passed at runtime, never copied into the image
 - `tests/`: pytest suite; in-memory SQLite, fake LLM client, in-process MCP client
+- `evals/`: LLM evals for the fit verdict: `cases.json` (30 fictional cases, answers chosen by the user), `grading.py`, `run_evals.py` (spend cap), `results/`
 
 ## Rules
 
@@ -33,6 +35,7 @@ docker compose up --build            # run the API in Docker (data in the jobtra
 - Never commit secrets. Credentials come from `ant auth login` or `ANTHROPIC_API_KEY` in `.env`, which is git-ignored. Update `.env.example` when adding a setting.
 - Only fictional data in the repo (tests, examples, docs, screenshots). The real candidate profile lives in the git-ignored `profile.md`.
 - Tests never call the real LLM: override `get_llm_client` with a fake client. CI has no API key on purpose.
+- Evals call the real LLM and spend the user's credits: never run them without the user's OK and a `--budget`, and never in CI. Expected answers in `evals/cases.json` are the user's decision; do not change them.
 - External dependencies (database session, LLM client, profile) are injected with FastAPI `Depends` so tests can override them.
 - Business logic and validation live in the API. MCP tools only call the API; do not duplicate rules there.
 - Every new endpoint or MCP tool gets tests, including the error cases (404, 422, 502).
@@ -40,6 +43,6 @@ docker compose up --build            # run the API in Docker (data in the jobtra
 
 ## Decisions
 
-- LLM: Claude Haiku 5.5 (`LLM_MODEL` in `.env`), chosen for low cost; the model is configurable.
+- LLM: Claude Haiku 5.5 (`LLM_MODEL` in `.env`), chosen for low cost; the model is configurable. Evals (Dec 2026): Haiku 5.5 70% vs Sonnet 5.5 90% correct verdicts on 30 cases, at ~13x the cost per analysis.
 - Database: SQLite for now; `DATABASE_URL` allows switching to PostgreSQL later.
 - `PATCH` (partial update with `exclude_unset=True`), not `PUT`, for updates.

@@ -242,3 +242,20 @@ def test_read_missing_analysis_returns_404(client: TestClient):
     response = client.get("/analyses/999")
 
     assert response.status_code == 404
+
+
+def test_analyze_job_ad_uses_the_configured_model_by_default():
+    fake = FakeLLMClient()
+
+    analysis.analyze_job_ad(fake, FAKE_JOB_AD, FAKE_PROFILE)
+
+    assert fake.messages.calls[0]["model"] == analysis.LLM_MODEL
+
+
+def test_analyze_job_ad_can_use_another_model():
+    """The evals compare models by passing one explicitly."""
+    fake = FakeLLMClient()
+
+    analysis.analyze_job_ad(fake, FAKE_JOB_AD, FAKE_PROFILE, model="claude-sonnet-5-5")
+
+    assert fake.messages.calls[0]["model"] == "claude-sonnet-5-5"

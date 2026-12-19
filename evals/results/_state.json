@@ -1,0 +1,10 @@
+{
+  "metrics": [
+    {"id": "fit_correct", "label": "Verdict right", "kind": "binary"},
+    {"id": "skills_clean", "label": "No fake skills", "kind": "binary"},
+    {"id": "skills_found", "label": "Skills found", "kind": "binary"},
+    {"id": "costly_error", "label": "Costly error", "kind": "binary", "better": "lower"}
+  ],
+  "perf_fields": [{"id": "latency_s", "label": "Latency", "unit": "s"}],
+  "prices": {"claude-haiku-5-5": {"in": 0.10, "out": 0.50}, "claude-sonnet-5-5": {"in": 2.00, "out": 10.00}}
+}

@@ -27,3 +27,8 @@ htmlcov/
 .DS_Store
 .vscode/
 .idea/
+
+# Eval outputs that can be regenerated (transcripts and the HTML report)
+evals/results/*/traces/
+evals/results/report.html
+evals/results/trajectory/
